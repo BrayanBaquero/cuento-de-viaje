@@ -108,7 +108,7 @@ window.CONFIG = {
       'assets/fotos/pies.jpg',
       'assets/fotos/fuente.jpg',
       'assets/fotos/planetario.jpg',
-      'assets/fotos/juntos.jpg',
+      'assets/fotos/bosque.jpg',
       'assets/fotos/catmania-2.jpg',
       'assets/fotos/minigolf.jpg',
     ],
