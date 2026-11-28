@@ -92,7 +92,7 @@
 ## 4b. Sin conexión (app instalable)
 
 - `manifest.webmanifest` + íconos en `assets/icono-*.png` (generados con el cuadro 11 de Angie).
-- `sw.js` guarda al instalarse el código, Phaser, íconos, fuentes de Google y **todas las rutas `assets/...` que aparecen en `config.js`** (no hay lista de fotos que mantener). Responde desde la copia y la actualiza en segundo plano: los cambios llegan en la siguiente apertura con internet. Si se agrega otro archivo propio fuera de esos, súmalo a `BASICOS` en `sw.js`.
+- `sw.js` guarda al instalarse el código, Phaser, íconos, fuentes de Google y **todas las rutas `assets/...` que aparecen en `config.js`** (no hay lista de fotos que mantener). Con internet carga siempre la versión más reciente del código (primero la red, 4 s de espera máxima) y sin conexión usa la copia; fotos, íconos y fuentes salen primero de la copia. Si se agrega otro archivo propio fuera de esos, súmalo a `BASICOS` en `sw.js`.
 - Para probarlo en local hace falta un servidor que envíe `.js` como `application/javascript`; el `http.server` de Python en este Windows los envía como `text/plain` y Chrome rechaza el service worker.
 
 ## 5. Arquitectura

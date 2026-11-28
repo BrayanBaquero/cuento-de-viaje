@@ -2,9 +2,8 @@
  *  Service worker: guarda el juego en el dispositivo para jugar sin conexión.
  *  - Al instalarse descarga todo: código, motor, íconos, fuentes y las fotos
  *    que nombra config.js (no hay que mantener una lista a mano).
- *  - Después responde desde la copia guardada y, si hay internet, la
- *    actualiza en segundo plano: los cambios llegan la siguiente vez que
- *    se abre el juego.
+ *  - Con internet carga siempre la versión más reciente del código y la
+ *    guarda; sin conexión usa la copia. Fotos y fuentes salen de la copia.
  * ===================================================================== */
 const CACHE = 'cuento-de-viaje';
 const BASICOS = [
@@ -46,19 +45,26 @@ self.addEventListener('fetch', (e) => {
   const fuente = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (!propio && !fuente) return;
 
+  // Código y páginas: primero internet (siempre la versión más reciente) y, sin conexión, la copia.
+  // Fotos, íconos y fuentes: primero la copia, que no cambia.
+  const primeroRed = propio && !/\.(?:jpe?g|png|webp|mp3)$/i.test(url.pathname);
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    // Las páginas se buscan sin los parámetros (?reset, ?etapa=…)
-    const guardada = await cache.match(req, { ignoreSearch: req.mode === 'navigate' });
-    const red = fetch(req).then((resp) => {
+    const buscar = () => cache.match(req, { ignoreSearch: req.mode === 'navigate' });
+    const red = () => (primeroRed ? fetch(req.url, { cache: 'no-cache' }) : fetch(req)).then((resp) => {
       if (resp && (resp.ok || resp.type === 'opaque')) cache.put(req, resp.clone());
       return resp;
-    }).catch(() => null);
-    if (guardada) {
-      e.waitUntil(red); // actualiza en segundo plano
-      return guardada;
+    });
+    if (primeroRed) {
+      try {
+        // Si la red tarda más de 4 s (señal débil), se usa la copia
+        return await Promise.race([red(), new Promise((_, no) => setTimeout(no, 4000))]);
+      } catch (err) {
+        return (await buscar()) || new Response('', { status: 504, statusText: 'Sin conexión' });
+      }
     }
-    const resp = await red;
-    return resp || new Response('', { status: 504, statusText: 'Sin conexión' });
+    const guardada = await buscar();
+    if (guardada) return guardada;
+    try { return await red(); } catch (err) { return new Response('', { status: 504, statusText: 'Sin conexión' }); }
   })());
 });
