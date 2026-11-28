@@ -154,7 +154,7 @@ window.CONFIG = {
   /* ---------------- Final: pergamino, pregunta y mensaje ---------------- */
   final: {
     leyenda:
-      'Angie:\n' +
+      'Mi princesa hermosa:\n' +
       'Cada etapa de este camino fue un pedacito de nosotros. ' +
       'Me hiciste reír, me hiciste soñar y me enseñaste que lo mejor ' +
       'llega cuando uno menos lo espera.\n' +
