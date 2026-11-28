@@ -145,9 +145,9 @@ window.CONFIG = {
       correcta: [0, 1],
     },
     {
-      pregunta: '¿Quién se ríe más de los chistes malos?',
-      opciones: ['Yo', 'Tú', 'Los dos, obvio'],
-      correcta: 2,
+      pregunta: '¿Cuál es una de nuestras comidas favoritas?',
+      opciones: ['Alitas chinas', 'Salchipapa', 'Pizza'],
+      correcta: 0,
     },
   ],
 
