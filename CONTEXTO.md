@@ -80,6 +80,15 @@
 - **Cámara en PC:** muestra mucho nivel a la vez y Angie se ve pequeña. Se podría acercar la cámara en pantallas anchas, pero ojo: los objetos con `scrollFactor 0` no funcionan bien con zoom en Phaser.
 - **Nitidez:** el canvas es de 844 px de alto, así que en pantallas de alta densidad se ve algo suave.
 
+## 4a. Toques románticos (28 nov 2026)
+
+- **Silueta de Brayan** en cada etapa (`siluetaBrayan`): en la capa de campo (paralaje 0,55), a la izquierda del cofre; se adelanta caminando cuando ella llega al cofre.
+- **Pausa antes de la pregunta** (`silencioAntesDePregunta`, `PAUSA_PREGUNTA`): se apaga la música y baja la luz.
+- **Al decir "Sí":** vibración tipo latido y las fotos del diario suben como farolitos (`farolitosDeRecuerdos`).
+- **"Nuestro diario"** en la pantalla final (`verDiario`): todas las páginas con flechas, deslizar o teclado.
+- Letra del diario más grande (19 px; 17 px si el texto pasa de 130 caracteres).
+- Pendiente a pedido del usuario: carta del pergamino y mensaje final propios, fecha en la pantalla final y "nuestra canción" en mp3.
+
 ## 4b. Sin conexión (app instalable)
 
 - `manifest.webmanifest` + íconos en `assets/icono-*.png` (generados con el cuadro 11 de Angie).

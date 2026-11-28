@@ -761,13 +761,13 @@ function paginaRecuerdo(escena, x, y, datos, paleta) {
   c.add(escena.add.image(98, -228, 'cinta').setAngle(30));
   let yTexto = 22;
   if (datos.titulo) {
-    const t = texto(escena, 0, 22, datos.titulo, 23, hex(TINTA), { serif: true, peso: '700', ancho: 270, interlineado: -4, origenY: 0 });
+    const t = texto(escena, 0, 22, datos.titulo, 24, hex(TINTA), { serif: true, peso: '700', ancho: 274, interlineado: -4, origenY: 0 });
     c.add(t);
     yTexto = 22 + t.height + 8;
   }
   const largo = (datos.texto || '').length;
-  c.add(texto(escena, 0, yTexto, datos.texto || '', largo > 130 ? 15 : 17, hex(TINTA),
-    { serif: true, peso: 'italic 600', ancho: 266, interlineado: 1, origenY: 0 }));
+  c.add(texto(escena, 0, yTexto, datos.texto || '', largo > 130 ? 17 : 19, hex(TINTA),
+    { serif: true, peso: 'italic 600', ancho: 274, interlineado: 0, origenY: 0 }));
   if (datos.pie) c.add(texto(escena, 0, 210, datos.pie, 16, '#B0485F', { serif: true, peso: 'italic 700', ancho: 260 }));
   if (datos.contador) c.add(texto(escena, 124, 234, datos.contador, 13, '#8C6A48', { serif: true, peso: '700' }));
   return c;
@@ -1659,6 +1659,19 @@ class Nivel extends Phaser.Scene {
         .setScrollFactor(factor).setDepth(35);
     }
     this.add.image(W / 2, H / 2, 'vineta').setDisplaySize(W, H).setScrollFactor(0).setDepth(36);
+    this.siluetaBrayan();
+  }
+
+  // Brayan a lo lejos, en el paisaje: espera al final de cada etapa y se adelanta cuando ella llega al cofre.
+  siluetaBrayan() {
+    const f = 0.55; // misma profundidad que la capa de campo
+    const x = W - 230 + Math.max(0, this.anchoPx - W) * f; // a la izquierda del cofre, que está al borde
+    const y = 606;
+    this.haloBrayan = this.add.image(x, y - 26, 'brillo').setTint(ORO).setScale(1.4).setAlpha(0.45)
+      .setBlendMode('ADD').setScrollFactor(f).setDepth(-5.6);
+    this.brayanLejos = this.add.sprite(x, y, 'brayan', 0).setOrigin(0.5, ANGIE_PIES).setScale(0.42)
+      .setTintFill(0x1E1424).setAlpha(0.9).setScrollFactor(f).setDepth(-5.5);
+    this.brayanLejos.play('brayan_quieto');
   }
 
   // Botones translúcidos de tinta (solo en pantallas táctiles)
@@ -2026,6 +2039,10 @@ class Nivel extends Phaser.Scene {
     this.tweens.add({ targets: this.cofre, scale: 1.15, duration: 160, yoyo: true, repeat: 2 });
     this.tweens.add({ targets: this.brilloCofre, scale: 3.4, alpha: 1, duration: 500 });
     aviso(this, W / 2, 260, '¡Encontraste el cofre!', { duracion: 1400 });
+    if (this.brayanLejos) {
+      this.brayanLejos.play('brayan_caminar');
+      this.tweens.add({ targets: [this.brayanLejos, this.haloBrayan], x: '+=150', alpha: 0, duration: 2200, ease: 'Sine.easeIn' });
+    }
 
     // El cofre guarda el minijuego de la etapa; la llave se gana al superarlo.
     if (this.sys.game.scene.keys['Mini' + (this.i + 1)]) {
@@ -2949,6 +2966,7 @@ class Mini4 extends Phaser.Scene {
  *  Cerraduras → trivia → pergamino → "¿Quieres ser mi novia?" → final
  * ===================================================================== */
 const INTENTOS_NO_ANTES_DE_ENCOGER = 5;
+const PAUSA_PREGUNTA = 3200; // ms de silencio antes de la pregunta
 
 class Tesoro extends Phaser.Scene {
   constructor() { super('Cofre'); }
@@ -3189,10 +3207,20 @@ class Tesoro extends Phaser.Scene {
           carta.destroy();
           this.rollo.setAlpha(1).setScale(0.45);
           this.tweens.add({ targets: this.rollo, y: this.rollo.y - 10, angle: { from: -3, to: 3 }, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-          this.preguntar();
+          this.silencioAntesDePregunta();
         },
       });
     };
+  }
+
+  // La música se apaga, la luz baja y, tras unos segundos de silencio, llega la pregunta.
+  silencioAntesDePregunta() {
+    this.estado = 'silencio';
+    if (Sonido.ctx) Musica.detener();
+    Musica.pendiente = null;
+    this.penumbra = this.add.rectangle(W / 2, H / 2, W, H, 0x05040C, 0).setDepth(31);
+    this.tweens.add({ targets: this.penumbra, fillAlpha: 0.4, duration: 2200, ease: 'Sine.easeInOut' });
+    this.time.delayedCall(PAUSA_PREGUNTA, () => this.preguntar());
   }
 
   /* ---------- 4. La pregunta ---------- */
@@ -3282,6 +3310,9 @@ class Tesoro extends Phaser.Scene {
     this.estado = 'si';
     Musica.tocar('final');
     Sonido.sfx('llave');
+    if (navigator.vibrate) navigator.vibrate([70, 90, 70, 320, 70, 90, 70]); // como un latido
+    if (this.penumbra) this.tweens.add({ targets: this.penumbra, fillAlpha: 0, duration: 1500 });
+    this.farolitosDeRecuerdos();
     [this.botonSi, this.botonNo].forEach((b) => this.tweens.add({ targets: b, alpha: 0, scale: 0.8, duration: 300, onComplete: () => b.destroy() }));
     this.tweens.add({ targets: this.textosPregunta, alpha: 0, duration: 800, delay: 1200 });
     this.heroina.celebrar();
@@ -3340,9 +3371,30 @@ class Tesoro extends Phaser.Scene {
           const corazon = this.add.image(manoX - 6, angie.y - 128, 'corazon').setScale(0).setDepth(29);
           this.tweens.add({ targets: corazon, scale: 0.7, duration: 400, ease: 'Back.easeOut' });
           this.tweens.add({ targets: corazon, y: angie.y - 200, alpha: 0, duration: 2200, delay: 600, ease: 'Sine.easeIn', onComplete: () => corazon.destroy() });
-          this.time.delayedCall(2700, () => this.pantallaFinal());
+          this.time.delayedCall(3800, () => this.pantallaFinal());
         });
       },
+    });
+  }
+
+  // Las fotos del diario suben al cielo como farolitos encendidos.
+  farolitosDeRecuerdos() {
+    const recuerdos = CFG.etapas.flatMap((e) => e.recuerdos);
+    recuerdos.forEach((r, k) => {
+      this.time.delayedCall(300 + k * 650, () => {
+        const x0 = W * (0.12 + 0.76 * ((k * 0.618) % 1));
+        const c = this.add.container(x0, H + 70).setDepth(26).setAngle(Phaser.Math.Between(-8, 8));
+        const marco = this.add.graphics();
+        marco.fillStyle(0xFBF3E2, 1).fillRoundedRect(-31, -38, 62, 76, 4);
+        marco.lineStyle(1.6, TINTA, 1).strokeRoundedRect(-31, -38, 62, 76, 4);
+        const brillo = this.add.image(0, 0, 'brillo').setTint(ORO).setScale(1.5).setAlpha(0.7).setBlendMode('ADD');
+        c.add([brillo, marco, foto(this, 0, -6, 52, 54, r.foto, PALETAS[3])]);
+        const alto = Phaser.Math.Between(70, 240);
+        this.tweens.add({ targets: c, y: alto, scale: 0.75, duration: 7000, ease: 'Sine.easeOut' });
+        this.tweens.add({ targets: c, x: x0 + Phaser.Math.Between(-30, 30), angle: { from: -6, to: 6 }, duration: 1800, yoyo: true, repeat: 3, ease: 'Sine.easeInOut' });
+        this.tweens.add({ targets: brillo, alpha: 0.35, duration: 900, yoyo: true, repeat: -1 });
+        this.tweens.add({ targets: c, alpha: 0, duration: 1800, delay: 5600, onComplete: () => c.destroy() });
+      });
     });
   }
 
@@ -3353,9 +3405,66 @@ class Tesoro extends Phaser.Scene {
     const hoja = paginaRecuerdo(this, W / 2, 390, { foto: CFG.final.foto, texto: CFG.final.mensajeFinal }, PALETAS[3]).setDepth(61);
     hoja.setScale(0.05, 1).setAngle(-6);
     this.tweens.add({ targets: hoja, scaleX: Math.min(1, (W - 30) / 320), scaleY: Math.min(1, (W - 30) / 320), angle: -2, duration: 600, ease: 'Back.easeOut', delay: 300 });
-    const otraVez = boton(this, W / 2, 700, 'Volver al inicio', () => irA(this, 'Intro'),
-      { estilo: 'secundario', ancho: 240, alto: 52, tam: 24 }).setDepth(61).setAlpha(0);
-    this.tweens.add({ targets: otraVez, alpha: 1, duration: 600, delay: 2500 });
+    const diario = boton(this, W / 2, 704, 'Nuestro diario', () => this.verDiario(),
+      { ancho: 240, alto: 54, tam: 24 }).setDepth(61).setAlpha(0);
+    const otraVez = boton(this, W / 2, 772, 'Volver al inicio', () => irA(this, 'Intro'),
+      { estilo: 'secundario', ancho: 220, alto: 48, tam: 21 }).setDepth(61).setAlpha(0);
+    this.tweens.add({ targets: [diario, otraVez], alpha: 1, duration: 600, delay: 2500 });
+  }
+
+  // Todas las páginas del diario para releerlas: flechas, deslizar el dedo o teclado.
+  verDiario() {
+    if (this.diario) return;
+    const paginas = CFG.etapas.flatMap((e) => e.recuerdos);
+    if (!paginas.length) return;
+    let k = 0;
+    let hoja = null;
+    const capa = this.add.container(0, 0).setDepth(80);
+    this.diario = capa;
+    const velo = this.add.rectangle(W / 2, H / 2, W, H, 0x0A0608, 0.95).setInteractive();
+    capa.add([velo, texto(this, W / 2, 96, 'Nuestro diario', 30, hex(ORO), { serif: true, peso: 'italic 700' })]);
+    const escala = Math.min(1, (W - 30) / 320);
+    const mostrar = (dir) => {
+      if (hoja) {
+        const vieja = hoja;
+        this.tweens.add({ targets: vieja, alpha: 0, x: W / 2 - dir * 70, duration: 200, onComplete: () => vieja.destroy() });
+      }
+      const r = paginas[k];
+      hoja = paginaRecuerdo(this, W / 2 + dir * 70, 400, {
+        foto: r.foto, titulo: r.titulo, texto: r.texto,
+        pie: [r.lugar, r.fecha].filter(Boolean).join(' · '), contador: `${k + 1} / ${paginas.length}`,
+      }, PALETAS[3]).setScale(escala).setAlpha(dir ? 0 : 1);
+      capa.addAt(hoja, 2);
+      if (dir) this.tweens.add({ targets: hoja, x: W / 2, alpha: 1, duration: 220, ease: 'Sine.easeOut' });
+    };
+    const mover = (d) => {
+      const n = k + d;
+      if (n < 0 || n >= paginas.length) return;
+      k = n;
+      Sonido.sfx('tap');
+      mostrar(d);
+    };
+    const kb = this.input.keyboard;
+    const teclas = { 'keydown-LEFT': () => mover(-1), 'keydown-RIGHT': () => mover(1), 'keydown-ESC': () => cerrar() };
+    const cerrar = () => {
+      if (kb) Object.entries(teclas).forEach(([ev, fn]) => kb.off(ev, fn));
+      capa.destroy();
+      this.diario = null;
+    };
+    if (kb) Object.entries(teclas).forEach(([ev, fn]) => kb.on(ev, fn));
+    // Deslizar el dedo para pasar de página
+    let x0 = null;
+    velo.on('pointerdown', (ptr) => { x0 = ptr.x; });
+    velo.on('pointerup', (ptr) => {
+      if (x0 !== null && Math.abs(ptr.x - x0) > 50) mover(ptr.x < x0 ? 1 : -1);
+      x0 = null;
+    });
+    capa.add([
+      boton(this, W / 2 - 128, 712, '‹', () => mover(-1), { estilo: 'secundario', ancho: 64, alto: 52, tam: 34 }),
+      boton(this, W / 2 + 128, 712, '›', () => mover(1), { estilo: 'secundario', ancho: 64, alto: 52, tam: 34 }),
+      boton(this, W / 2, 712, 'Cerrar', () => cerrar(), { ancho: 150, alto: 52, tam: 22 }),
+    ]);
+    mostrar(0);
   }
 }
 
