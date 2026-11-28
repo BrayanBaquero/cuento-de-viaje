@@ -1158,19 +1158,40 @@ class Intro extends Phaser.Scene {
     }).setDepth(50);
     this.tweens.add({ targets: titulo, alpha: { from: 0, to: 1 }, y: { from: 205, to: 190 }, duration: 1200, ease: 'Sine.easeOut' });
 
-    texto(this, W / 2, 712, CFG.intro.frase, 17, hex(CREMA), {
+    // Con progreso guardado hay dos botones: Continuar y Empezar de nuevo.
+    const hayProgreso = Guardado.total() > 0;
+    const yBoton = hayProgreso ? 752 : 784;
+    texto(this, W / 2, hayProgreso ? 684 : 712, CFG.intro.frase, 17, hex(CREMA), {
       ancho: 330, interlineado: 4, sombra: '#000000', desenfoque: 6,
     }).setDepth(50);
 
-    const etiqueta = Guardado.total() > 0 ? CFG.intro.botonContinuar : CFG.intro.botonEmpezar;
-    const brillo = this.add.image(W / 2, 784, 'brillo').setTint(ORO).setScale(3.2, 1.3).setAlpha(0.5).setBlendMode('ADD').setDepth(50);
+    const etiqueta = hayProgreso ? CFG.intro.botonContinuar : CFG.intro.botonEmpezar;
+    const brillo = this.add.image(W / 2, yBoton, 'brillo').setTint(ORO).setScale(3.2, 1.3).setAlpha(0.5).setBlendMode('ADD').setDepth(50);
     this.tweens.add({ targets: brillo, alpha: 0.15, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    boton(this, W / 2, 784, etiqueta, () => {
+    boton(this, W / 2, yBoton, etiqueta, () => {
       Sonido.iniciar();
       irA(this, 'Mapa');
     }, { ancho: 230, alto: 58, tam: 30, teclas: ['ENTER', 'SPACE'] }).setDepth(51);
 
-    if (!TACTIL) texto(this, W / 2, 826, 'Enter para empezar · M para silenciar', 13, hex(CREMA)).setAlpha(0.6).setDepth(51);
+    if (hayProgreso) this.botonReiniciar();
+    else if (!TACTIL) texto(this, W / 2, 826, 'Enter para empezar · M para silenciar', 13, hex(CREMA)).setAlpha(0.6).setDepth(51);
+  }
+
+  // Borra las llaves y vuelve a empezar; pide un segundo toque para confirmar.
+  botonReiniciar() {
+    let confirmando = false;
+    const b = boton(this, W / 2, 812, 'Empezar de nuevo', () => {
+      if (!confirmando) {
+        confirmando = true;
+        b.etiqueta.setText('¿Seguro? Toca otra vez');
+        this.time.delayedCall(3000, () => { confirmando = false; b.etiqueta.setText('Empezar de nuevo'); });
+        return;
+      }
+      Guardado.datos.llaves = [false, false, false, false];
+      Guardado.guardar();
+      hud(this).refrescar();
+      irA(this, 'Intro');
+    }, { estilo: 'secundario', ancho: 250, alto: 48, tam: 20 }).setDepth(51);
   }
 }
 
