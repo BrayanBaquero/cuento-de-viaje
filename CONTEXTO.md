@@ -80,6 +80,12 @@
 - **Cámara en PC:** muestra mucho nivel a la vez y Angie se ve pequeña. Se podría acercar la cámara en pantallas anchas, pero ojo: los objetos con `scrollFactor 0` no funcionan bien con zoom en Phaser.
 - **Nitidez:** el canvas es de 844 px de alto, así que en pantallas de alta densidad se ve algo suave.
 
+## 4b. Sin conexión (app instalable)
+
+- `manifest.webmanifest` + íconos en `assets/icono-*.png` (generados con el cuadro 11 de Angie).
+- `sw.js` guarda al instalarse el código, Phaser, íconos, fuentes de Google y **todas las rutas `assets/...` que aparecen en `config.js`** (no hay lista de fotos que mantener). Responde desde la copia y la actualiza en segundo plano: los cambios llegan en la siguiente apertura con internet. Si se agrega otro archivo propio fuera de esos, súmalo a `BASICOS` en `sw.js`.
+- Para probarlo en local hace falta un servidor que envíe `.js` como `application/javascript`; el `http.server` de Python en este Windows los envía como `text/plain` y Chrome rechaza el service worker.
+
 ## 5. Arquitectura
 
 | Archivo | Contenido |

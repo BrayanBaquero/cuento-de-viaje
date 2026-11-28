@@ -7,7 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#140C12">
   <title>Un cuento de viaje</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="assets/icono-192.png">
+  <link rel="apple-touch-icon" href="assets/icono-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -67,6 +69,12 @@
         avisoCarga('El juego está tardando en cargar. Si no aparece en unos segundos, recarga la página.');
       }
     }, 25000);
+  </script>
+  <script>
+    // Guarda el juego en el dispositivo para poder jugar sin conexión.
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js'); });
+    }
   </script>
   <script src="vendor/phaser.min.js"></script>
   <script src="config.js"></script>
