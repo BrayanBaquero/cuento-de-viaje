@@ -766,7 +766,7 @@ function paginaRecuerdo(escena, x, y, datos, paleta) {
     yTexto = 22 + t.height + 8;
   }
   const largo = (datos.texto || '').length;
-  c.add(texto(escena, 0, yTexto, datos.texto || '', largo > 130 ? 17 : 19, hex(TINTA),
+  c.add(texto(escena, 0, yTexto, datos.texto || '', datos.tam || (largo > 130 ? 17 : 19), hex(TINTA),
     { serif: true, peso: 'italic 600', ancho: 274, interlineado: 0, origenY: 0 }));
   if (datos.pie) c.add(texto(escena, 0, 210, datos.pie, 16, '#B0485F', { serif: true, peso: 'italic 700', ancho: 260 }));
   if (datos.contador) c.add(texto(escena, 124, 234, datos.contador, 13, '#8C6A48', { serif: true, peso: '700' }));
@@ -3240,7 +3240,7 @@ class Tesoro extends Phaser.Scene {
     this.time.delayedCall(2300, () => {
       const ancho = Math.min(170, (W - 60) / 2);
       const y = 784;
-      this.botonSi = boton(this, W / 2 - ancho / 2 - 12, y, CFG.final.botonSi, () => this.decirSi(), { ancho, alto: 64, tam: 32 }).setDepth(45);
+      this.botonSi = boton(this, W / 2 - ancho / 2 - 12, y, CFG.final.botonSi, () => this.tocarSi(this.botonSi), { ancho, alto: 64, tam: 32 }).setDepth(45);
       this.botonNo = boton(this, W / 2 + ancho / 2 + 12, y, CFG.final.botonNo, () => this.huir(), { estilo: 'secundario', ancho, alto: 64, tam: 32 }).setDepth(45);
       this.intentosNo = 0;
       this.botonNo.on('pointerdown', () => this.huir());
@@ -3294,7 +3294,7 @@ class Tesoro extends Phaser.Scene {
     this.tweens.add({
       targets: no, scale: 0, duration: 200, onComplete: () => {
         no.destroy();
-        const otro = boton(this, x, y, CFG.final.botonSi, () => this.decirSi(), { ancho: 150, alto: 60, tam: 30 }).setDepth(45).setScale(0);
+        const otro = boton(this, x, y, CFG.final.botonSi, () => this.tocarSi(otro), { ancho: 150, alto: 60, tam: 30 }).setDepth(45).setScale(0);
         this.tweens.add({ targets: otro, scale: 1, duration: 420, ease: 'Back.easeOut' });
         this.botonNo = otro;
         otro.convertido = true;
@@ -3302,6 +3302,45 @@ class Tesoro extends Phaser.Scene {
         aviso(this, x, y - 64, 'Ahora sí 💖', { duracion: 1600 });
       },
     });
+  }
+
+  // Antes del final, el "Sí" pregunta en broma un par de veces ("¿Segura?"…) y el botón crece.
+  tocarSi(b) {
+    if (this.estado !== 'pregunta' || this.confirmandoSi) return;
+    const lista = CFG.final.confirmacionesSi || [];
+    this.vecesSi = this.vecesSi || 0;
+    if (this.vecesSi >= lista.length) {
+      if (this.burbujaSi) this.burbujaSi.destroy();
+      this.decirSi();
+      return;
+    }
+    const msg = lista[this.vecesSi++];
+    this.confirmandoSi = true; // evita que un doble toque salte una pregunta
+    this.time.delayedCall(450, () => { this.confirmandoSi = false; });
+    Sonido.sfx('corazon');
+    if (b && b.scene) {
+      const s = 1 + this.vecesSi * 0.1;
+      this.tweens.add({ targets: b, scale: s * 1.12, duration: 120, yoyo: true, onComplete: () => b.setScale(s) });
+    }
+    // Burbuja de papel con la pregunta, encima de los botones
+    if (this.burbujaSi) this.burbujaSi.destroy();
+    const t = texto(this, 0, 0, msg, 25, hex(TINTA), { serif: true, peso: 'italic 700', ancho: Math.min(300, W - 60) });
+    const w = t.width + 44;
+    const h = t.height + 26;
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.3).fillRoundedRect(-w / 2, -h / 2 + 5, w, h, 18);
+    g.fillStyle(0xFBF3E2, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 18);
+    // La burbuja sale sobre el botón "Sí" y su piquito lo señala
+    const bx = b && b.scene ? b.x : W / 2;
+    const cx = Phaser.Math.Clamp(bx, w / 2 + 10, W - w / 2 - 10);
+    const pico = Phaser.Math.Clamp(bx - cx, -w / 2 + 24, w / 2 - 24);
+    g.fillTriangle(pico - 12, h / 2 - 1, pico + 12, h / 2 - 1, pico, h / 2 + 14);
+    g.lineStyle(2.2, TINTA, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 18);
+    const corazon = this.add.image(w / 2 - 6, -h / 2 + 4, 'corazon').setScale(0.55).setAngle(15);
+    const y = (b && b.scene ? b.y : 784) - 92;
+    this.burbujaSi = this.add.container(cx, Math.max(150, y), [g, t, corazon]).setDepth(46).setScale(0.3).setAlpha(0);
+    this.tweens.add({ targets: this.burbujaSi, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: corazon, scale: 0.7, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
   /* ---------- 5. ¡Sí! El campo florece ---------- */
@@ -3402,7 +3441,7 @@ class Tesoro extends Phaser.Scene {
     this.estado = 'final';
     const velo = this.add.rectangle(W / 2, H / 2, W, H, 0x0A0608, 0.5).setDepth(60).setAlpha(0);
     this.tweens.add({ targets: velo, alpha: 1, duration: 600 });
-    const hoja = paginaRecuerdo(this, W / 2, 390, { foto: CFG.final.foto, texto: CFG.final.mensajeFinal }, PALETAS[3]).setDepth(61);
+    const hoja = paginaRecuerdo(this, W / 2, 390, { foto: CFG.final.foto, texto: CFG.final.mensajeFinal, tam: 24 }, PALETAS[3]).setDepth(61);
     hoja.setScale(0.05, 1).setAngle(-6);
     this.tweens.add({ targets: hoja, scaleX: Math.min(1, (W - 30) / 320), scaleY: Math.min(1, (W - 30) / 320), angle: -2, duration: 600, ease: 'Back.easeOut', delay: 300 });
     const diario = boton(this, W / 2, 704, 'Nuestro diario', () => this.verDiario(),

@@ -164,8 +164,10 @@ window.CONFIG = {
     botonNo: 'No',
     // Textos que va tomando el botón "No" a medida que se encoge:
     textosNo: ['¿Segura?', 'Piénsalo bien…', '¿De verdad?', 'Última oportunidad'],
+    // Preguntas en broma que aparecen cada vez que toca "Sí" antes del final:
+    confirmacionesSi: ['¿Segura?', '¿De verdad, de veritas?', '¿Última palabra, princesa?'],
     foto: 'assets/fotos/selfie-morada.jpg',
-    mensajeFinal: '¡Gracias por decir que sí!\nTe quiero muchísimo. 💖',
+    mensajeFinal: 'El cuento no termina aquí, mi princesa: apenas empieza el capítulo más bonito.',
   },
 
   /* ---------------- Música propia (opcional) ----------------
